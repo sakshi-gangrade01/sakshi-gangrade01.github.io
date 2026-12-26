@@ -16,16 +16,17 @@ create table if not exists public.jaap_settings(
 );
 alter table public.jaap_events enable row level security;
 alter table public.jaap_settings enable row level security;
-drop policy if exists own_jaap_events on public.jaap_events;
-create policy own_jaap_events on public.jaap_events for all to authenticated using(auth.uid()=user_id) with check(auth.uid()=user_id);
-drop policy if exists own_jaap_settings on public.jaap_settings;
-create policy own_jaap_settings on public.jaap_settings for all to authenticated using(auth.uid()=user_id) with check(auth.uid()=user_id);
-revoke all on public.jaap_events, public.jaap_settings from anon;
+create policy read_own_jaap_events on public.jaap_events for select to authenticated using ((select auth.uid()) = user_id);
+create policy insert_own_jaap_events on public.jaap_events for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy read_own_jaap_settings on public.jaap_settings for select to authenticated using ((select auth.uid()) = user_id);
+create policy insert_own_jaap_settings on public.jaap_settings for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy update_own_jaap_settings on public.jaap_settings for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+revoke all on public.jaap_events, public.jaap_settings from public,anon,authenticated;
 grant select,insert on public.jaap_events to authenticated;
 grant select,insert,update on public.jaap_settings to authenticated;
 create or replace function public.sync_naam_sadhana(p_events jsonb default '[]'::jsonb,p_settings jsonb default null)
 returns jsonb
-language plpgsql security invoker set search_path=public as $$
+language plpgsql security invoker set search_path='' as $$
 declare
   uid uuid := auth.uid();
   e jsonb;
@@ -33,7 +34,8 @@ declare
   preferences jsonb;
 begin
   if uid is null then raise exception 'Sign in required'; end if;
-  if jsonb_typeof(p_events) <> 'array' or jsonb_array_length(p_events)>100 then raise exception 'Invalid batch'; end if;
+  if p_events is null or jsonb_typeof(p_events) <> 'array' then raise exception 'Invalid batch'; end if;
+  if jsonb_array_length(p_events)>100 then raise exception 'Invalid batch'; end if;
   for e in select value from jsonb_array_elements(p_events) loop
     insert into public.jaap_events(user_id,id,day,naam,delta)
     values(uid,(e->>'id')::uuid,(e->>'day')::date,trim(e->>'naam'),(e->>'delta')::smallint)
