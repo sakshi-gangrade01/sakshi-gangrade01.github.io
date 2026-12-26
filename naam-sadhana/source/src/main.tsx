@@ -2,6 +2,7 @@ import React, {useEffect,useState,useMemo} from 'react';
 import {createRoot} from 'react-dom/client';
 import {createClient, type Session} from '@supabase/supabase-js';
 import Practice from './Practice';
+import type {Profile,ProfileApi} from './Profile';
 import './styles.css';
 const config=(window as any).NAAM_SADHANA_CONFIG||{};
 const supabase=config.supabaseUrl&&config.supabasePublishableKey?createClient(config.supabaseUrl,config.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
@@ -23,9 +24,13 @@ function App(){
   if(!supabase)throw Error('Cloud service unavailable');
   const {data,error}=await supabase.rpc('sync_naam_sadhana',{p_events:events,p_settings:settings||null});if(error)throw Error(error.message);return data;
  },[]);
+ const profileApi=useMemo<ProfileApi>(()=>({
+  async load(id){if(!supabase)throw Error('Cloud service unavailable.');const {data,error}=await supabase.from('jaap_profiles').select('display_name,avatar_data').eq('user_id',id).maybeSingle();if(error)throw Error(error.message);return data?{name:data.display_name,photo:data.avatar_data}:null},
+  async save(id,profile:Profile){if(!supabase)throw Error('Cloud service unavailable.');const {data,error}=await supabase.from('jaap_profiles').upsert({user_id:id,display_name:profile.name,avatar_data:profile.photo},{onConflict:'user_id'}).select('display_name,avatar_data').single();if(error)throw Error('Could not save your profile. Check your connection and try again.');return {name:data.display_name,photo:data.avatar_data}}
+ }),[]);
  const u=session?.user;
  const user=useMemo(()=>u?{id:u.id,name:u.user_metadata?.full_name||u.email?.split('@')[0]||'Devotee',email:u.email||''}:null,[u?.id,u?.email,u?.user_metadata?.full_name]);
  if(!loaded)return <div style={{padding:24,color:'#9d4d28'}}>Opening your sacred space…</div>;
- return <Practice key={user?.id||'guest'} user={user} signin="#" signout="#" transport={transport} externalAuth={externalAuth}/>;
+ return <Practice key={user?.id||'guest'} user={user} signin="#" signout="#" transport={transport} externalAuth={externalAuth} profileApi={profileApi}/>;
 }
 createRoot(document.getElementById('root')!).render(<App/>);

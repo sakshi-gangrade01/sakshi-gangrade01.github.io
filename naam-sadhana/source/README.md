@@ -11,7 +11,7 @@ Daily devotional practice: any naam or mantra, digital mala, daily sankalp, hist
 
 ## Enable real email OTP and cloud sync
 1. Create a Supabase project; select the free plan if suitable for your traffic.
-2. Run `supabase/schema.sql` in the project's SQL Editor. It enables per-user row-level security and idempotent event sync.
+2. Run `supabase/schema.sql` in the project's SQL Editor. It enables per-user row-level security and idempotent event sync. Run `supabase/profile.sql` once as well to enable private, cloud-synced display names and profile photos.
 3. In `public/config.js`, enter the Supabase project URL and **publishable/anon key** (these are public values, not secret credentials).
 4. In Supabase Auth, enable email passwordless sign-in and configure a custom email sender (SMTP or Send Email hook). Supabase's built-in sender is only for restricted test use. Confirm the sender account and free quotas with your provider. Set the magic link email template to contain `{{ .Token }}` so visitors receive a numeric OTP, not just a link.
 5. Configure Site URL and allowed redirects to your GitHub Pages URL.
