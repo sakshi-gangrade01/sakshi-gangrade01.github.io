@@ -1,6 +1,5 @@
-// Only use the Supabase project URL and publishable (anon) key here.
-// NEVER place a service_role key, SMTP password, or other secret in public files.
+// Public client configuration. Never put the service-role key, SMTP key, or database password here.
 window.NAAM_SADHANA_CONFIG = {
-  supabaseUrl: "",
-  supabasePublishableKey: ""
+  supabaseUrl: "https://xiayqsequtwcqktlcmqz.supabase.co",
+  supabasePublishableKey: "sb_publishable_97z23_-Lv7MeeIr2cJMKXA_p-PZoZXN"
 };
